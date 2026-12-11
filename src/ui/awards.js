@@ -4,6 +4,7 @@ import { getPlayer } from '../state.js';
 import { artilheiros } from '../standings.js';
 import { awardWarnings, craqueBlocked } from '../awards.js';
 import { h, teamName } from './dom.js';
+import { openSheet, cancelBtn, groupedPicker, closeOpenSheet } from './sheet.js';
 
 const PUSKAS_MAX = 140;
 
@@ -12,48 +13,6 @@ function playerText(id) {
   const p = getPlayer(id);
   if (!p) return '—';
   return p.teamId ? `${p.name} (${teamName(p.teamId)})` : `🧤 ${p.name}`;
-}
-
-let closeSheet = null;
-
-function openSheet(title, build) {
-  if (closeSheet) closeSheet();
-  const root = document.getElementById('dialog-root');
-  const previous = document.activeElement;
-  const body = h('div', { class: 'sheet-body' });
-  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-    h('h2', { class: 'sheet-title' }, title), body);
-  const overlay = h('div', { class: 'overlay' }, sheet);
-  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
-  function close() {
-    document.removeEventListener('keydown', onKey, true);
-    overlay.remove();
-    if (closeSheet === close) closeSheet = null;
-    if (previous && previous.focus && document.contains(previous)) previous.focus();
-  }
-  closeSheet = close;
-  document.addEventListener('keydown', onKey, true);
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-  body.replaceChildren(...build({ close }).flat().filter(Boolean));
-  root.append(overlay);
-  body.querySelector('button:not([disabled]), input')?.focus();
-}
-
-const cancelBtn = (api) =>
-  h('button', { type: 'button', class: 'btn-block sheet-cancel', onclick: () => api.close() }, 'Cancelar');
-
-// Opções agrupadas: [{ title, ids }] -> botões; `disabled(id)` devolve nota ou null.
-function groupedPicker(groups, { current, disabled = () => null, onPick }) {
-  return groups.flatMap((g) => [
-    g.title ? h('h3', { class: 'group-title' }, g.title) : null,
-    h('div', { class: 'pick-list' }, g.ids.map((id) => {
-      const note = disabled(id);
-      const p = getPlayer(id);
-      return h('button', {
-        type: 'button', class: `pick${id === current ? ' selected' : ''}`, disabled: !!note, onclick: () => onPick(id),
-      }, h('span', {}, p ? p.name : id), note ? h('span', { class: 'pick-note' }, note) : null);
-    })),
-  ]);
 }
 
 const allGroups = () => [
@@ -114,7 +73,7 @@ export function renderAwards(state, root, ctx) {
     h('button', { type: 'button', onclick, disabled }, 'Limpar');
   const puskas = state.awards.puskas;
 
-  root.replaceChildren(
+  root.replaceChildren(...[
     h('h1', {}, 'Prêmios'),
     warnings.length
       ? h('div', { class: 'banner warn', role: 'alert' }, warnings.map((w) => h('p', {}, w)))
@@ -132,7 +91,8 @@ export function renderAwards(state, root, ctx) {
     awardCard('Melhor Goleiro', playerText(state.awards.goleiro), [
       h('button', { type: 'button', class: 'btn-primary', onclick: pickGoleiro }, state.awards.goleiro ? 'Trocar' : 'Escolher'),
       clearBtn(() => setAward('goleiro', null), !state.awards.goleiro),
-    ]));
+    ]),
+  ].filter(Boolean));
 
-  return () => { if (closeSheet) closeSheet(); };
+  return closeOpenSheet;
 }

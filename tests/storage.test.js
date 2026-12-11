@@ -50,3 +50,11 @@ test('exportBackup/parseBackup válido', () => {
   assert.equal(env.exportedAt, '2026-06-01T00:00:00.000Z');
   assert.deepEqual(parseBackup(txt), { state: st });
 });
+
+test('parseBackup e loadState rejeitam estado sem awards', () => {
+  const st = initialState();
+  delete st.awards;
+  const env = JSON.stringify({ app: 'copa-grand-park', version: 1, state: st });
+  assert.deepEqual(parseBackup(env), { error: 'Backup incompleto.' });
+  assert.deepEqual(loadState(fake({ [STORAGE_KEY]: JSON.stringify(st) })), initialState());
+});

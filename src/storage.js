@@ -1,5 +1,7 @@
 // Persistência em localStorage e backup em arquivo JSON.
-import { initialState, STATE_VERSION } from './state.js';
+import { initialState, STATE_VERSION, isValidState } from './state.js';
+
+export { isValidState };
 
 export const STORAGE_KEY = 'copa-grand-park-v1';
 const APP_ID = 'copa-grand-park';
@@ -11,7 +13,7 @@ export function loadState(storage = globalThis.localStorage) {
     const raw = storage.getItem(STORAGE_KEY);
     if (raw == null) return initialState();
     const s = JSON.parse(raw);
-    if (!isObj(s) || s.version !== STATE_VERSION || !Array.isArray(s.matches)) return initialState();
+    if (!isValidState(s)) return initialState();
     return s;
   } catch {
     return initialState();
@@ -47,6 +49,7 @@ export function parseBackup(text) {
   }
   if (!isObj(st) || !Array.isArray(st.matches)) return { error: 'Backup incompleto.' };
   if (st.version !== STATE_VERSION) return { error: 'Backup de outra versão do app.' };
+  if (!isValidState(st)) return { error: 'Backup incompleto.' };
   return { state: st };
 }
 

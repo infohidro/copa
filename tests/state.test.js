@@ -170,3 +170,15 @@ test('reset returns the initial state', () => {
   assert.equal(r.error, undefined);
   assert.deepEqual(r.state, initialState());
 });
+
+test('import rejects states with missing or garbled awards/draw', () => {
+  const base = initialState();
+  const bads = [
+    (() => { const s = initialState(); delete s.awards; return s; })(),
+    { ...initialState(), awards: 'x' },
+    { ...initialState(), awards: { craque: null } },
+    { ...initialState(), draw: 5 },
+    (() => { const s = initialState(); delete s.draw; return s; })(),
+  ];
+  for (const bad of bads) assert.equal(reduce(base, { type: 'import', state: bad }, T0).error, 'Backup inválido.');
+});

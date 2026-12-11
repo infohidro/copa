@@ -6,10 +6,10 @@ import { motmCandidates } from '../awards.js';
 import { shootoutResult } from '../penalties.js';
 import { isDecider } from '../title.js';
 import { h, teamName, teamColor, isLight, teamChip, STATUS } from './dom.js';
+import { openSheet, cancelBtn, closeOpenSheet } from './sheet.js';
 
 // --- Estado de módulo (vive enquanto a página estiver aberta) ---
 let ticker = null; // setInterval do relógio
-let closeSheet = null; // fecha a folha aberta, se houver
 let mounted = null; // { matchId, live } da tela montada
 const alerted = new Set(); // partidas cujo alerta de 12:00 já tocou
 let gkPick = { matchId: null, home: null, away: null };
@@ -104,41 +104,6 @@ function playerLabel(id) {
 const sideOf = (m, team) => (team === m.home ? 'home' : 'away');
 const other = (side) => (side === 'home' ? 'away' : 'home');
 
-// --- Folha inferior ---
-function openSheet(title, build) {
-  if (closeSheet) closeSheet();
-  const root = document.getElementById('dialog-root');
-  const previous = document.activeElement;
-  const body = h('div', { class: 'sheet-body' });
-  const heading = h('h2', { class: 'sheet-title' });
-  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, heading, body);
-  const overlay = h('div', { class: 'overlay' }, sheet);
-  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
-  function close() {
-    document.removeEventListener('keydown', onKey, true);
-    overlay.remove();
-    if (closeSheet === close) closeSheet = null;
-    if (previous && previous.focus && document.contains(previous)) previous.focus();
-  }
-  const api = {
-    close,
-    fill(t, ...kids) {
-      heading.textContent = t;
-      body.replaceChildren(...kids.flat().filter(Boolean));
-      body.scrollTop = 0;
-      body.querySelector('button:not([disabled])')?.focus();
-    },
-  };
-  closeSheet = close;
-  document.addEventListener('keydown', onKey, true);
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-  root.append(overlay);
-  api.fill(title, build(api));
-  return api;
-}
-
-const cancelBtn = (api, label = 'Cancelar') =>
-  h('button', { type: 'button', class: 'btn-block sheet-cancel', onclick: () => api.close() }, label);
 
 function openGoalSheet(m, side, ctx) {
   const team = m[side];
@@ -290,7 +255,7 @@ function penaltiesPanel(m, ctx) {
 export function renderMatch(state, root, ctx, matchId) {
   clearInterval(ticker);
   ticker = null;
-  if (closeSheet) closeSheet();
+  closeOpenSheet();
 
   const back = h('a', { class: 'back', href: '#/' }, '‹ Jogos');
   const m = state.matches.find((x) => x.id === matchId);
@@ -404,7 +369,7 @@ export function renderMatch(state, root, ctx, matchId) {
   return () => {
     clearInterval(ticker);
     ticker = null;
-    if (closeSheet) closeSheet();
+    closeOpenSheet();
     mounted = null;
     // Adiado: se a próxima tela for esta mesma partida ainda ao vivo, ela cancela a liberação.
     clearTimeout(releaseTimer);

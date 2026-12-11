@@ -9,6 +9,17 @@ import { motmWinners, craqueBlocked } from './awards.js';
 
 export const STATE_VERSION = 1;
 
+const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+
+// Forma mínima que as telas assumem. Reexportada por storage.js.
+export function isValidState(st) {
+  return isObj(st)
+    && st.version === STATE_VERSION
+    && Array.isArray(st.matches)
+    && isObj(st.awards) && isObj(st.awards.puskas)
+    && (st.draw === null || isObj(st.draw));
+}
+
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 export function initialState() {
@@ -223,12 +234,8 @@ const globalHandlers = {
   },
 
   import(state, a) {
-    const st = a.state;
-    if (st === null || typeof st !== 'object' || Array.isArray(st)
-      || st.version !== STATE_VERSION || !Array.isArray(st.matches)) {
-      return fail(state, 'Backup inválido.');
-    }
-    return ok(st);
+    if (!isValidState(a.state)) return fail(state, 'Backup inválido.');
+    return ok(a.state);
   },
 
   reset() {
