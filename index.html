@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <title>4ª Copa Grand Park</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app"></main>
+  <nav id="nav" class="nav" aria-label="Navegação">
+    <a href="#/" data-tab="games"><span class="ico" aria-hidden="true">⚽</span>Jogos</a>
+    <a href="#/tabela" data-tab="table"><span class="ico" aria-hidden="true">📊</span>Tabela</a>
+    <a href="#/premios" data-tab="awards"><span class="ico" aria-hidden="true">🏅</span>Prêmios</a>
+    <a href="#/config" data-tab="config" class="nav-gear" aria-label="Configurações"><span class="ico" aria-hidden="true">⚙️</span></a>
+  </nav>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="dialog-root"></div>
+  <script type="module" src="src/ui/app.js"></script>
+</body>
+</html>
