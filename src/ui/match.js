@@ -11,7 +11,6 @@ import { h, teamName, teamColor, isLight, teamChip, STATUS } from './dom.js';
 let ticker = null; // setInterval do relógio
 let closeSheet = null; // fecha a folha aberta, se houver
 let mounted = null; // { matchId, live } da tela montada
-const seen = new Set(); // partidas já exibidas nesta sessão
 const alerted = new Set(); // partidas cujo alerta de 12:00 já tocou
 let gkPick = { matchId: null, home: null, away: null };
 
@@ -204,18 +203,19 @@ function teamButton(m, side, ctx) {
   }, `+ GOL ${teamName(t).toUpperCase()}`);
 }
 
-function goalList(m, ctx) {
+function goalList(m, ctx, removable = true) {
   if (!m.goals.length) return h('p', { class: 'muted' }, 'Nenhum gol ainda.');
   const items = [...m.goals].reverse().map((g) => {
     const name = nameOf(g.playerId);
+    const own = g.ownGoal ? (g.team === m.home ? m.away : m.home) : g.team; // time de quem fez
     const remove = async () => {
       if (await ctx.confirmAction(`Remover gol de ${name}?`, { confirmLabel: 'Remover', danger: true })) {
         ctx.dispatch({ type: 'removeGoal', matchId: m.id, goalId: g.id });
       }
     };
     return h('li', { class: 'event' },
-      h('span', { class: 'event-text' }, `${g.minute}' ${name} (${teamName(g.team)})${g.ownGoal ? ' (contra)' : ''}`),
-      h('button', { type: 'button', class: 'x-btn', 'aria-label': `Remover gol de ${name}`, onclick: remove }, '✕'));
+      h('span', { class: 'event-text' }, `${g.minute}' ${name} (${teamName(own)})${g.ownGoal ? ' (contra)' : ''}`),
+      removable && h('button', { type: 'button', class: 'x-btn', 'aria-label': `Remover gol de ${name}`, onclick: remove }, '✕'));
   });
   return h('ul', { class: 'events' }, items);
 }
@@ -305,10 +305,8 @@ export function renderMatch(state, root, ctx, matchId) {
   const paused = live && m.clock.pausedAt !== null;
   const s = score(m);
   const now = Date.now();
-  if (!seen.has(m.id)) {
-    seen.add(m.id);
-    if (isOvertime(elapsedMs(m.clock, now))) alerted.add(m.id); // aberto já após 12:00: sem alerta
-  }
+  // Só alerta quem cruza 12:00 com a tela aberta; montada já após 12:00, fica só o estilo.
+  if (isOvertime(elapsedMs(m.clock, now))) alerted.add(m.id);
 
   const clock = h('div', { class: 'clock' });
   const updateClock = () => {
@@ -382,8 +380,10 @@ export function renderMatch(state, root, ctx, matchId) {
     if (isDecider(m) && s.home === s.away) body.push(penaltiesPanel(m, ctx));
     body.push(
       h('h2', {}, 'Gols'),
-      goalList(m, ctx),
-      h('button', { type: 'button', class: 'btn-block reopen', onclick: onReopen }, 'Reabrir partida'),
+      // Com pênaltis registrados, remover gol ou reabrir deixaria as cobranças órfãs.
+      goalList(m, ctx, !(isDecider(m) && m.shootout.length)),
+      h('button', { type: 'button', class: 'btn-block reopen', disabled: m.shootout.length > 0, onclick: onReopen }, 'Reabrir partida'),
+      m.shootout.length ? h('p', { class: 'muted reopen-hint' }, 'Apague os pênaltis para reabrir.') : null,
     );
   }
 

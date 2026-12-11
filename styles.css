@@ -105,12 +105,13 @@ button:active { transform: scale(.98); }
 .event { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line);
   border-radius: 10px; padding: 4px 4px 4px 12px; min-height: 52px; }
 .event-text { flex: 1; font-weight: 600; }
-.x-btn { min-height: 44px; min-width: 48px; padding: 0; font-size: 18px; color: var(--muted); }
+.x-btn { min-height: 48px; min-width: 48px; padding: 0; font-size: 18px; color: var(--muted); }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 14px; }
 .panel h2 { margin-top: 0; }
 .panel.motm { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .panel.motm strong { color: var(--gold); }
 .reopen { margin-top: 20px; }
+.reopen-hint { margin: 6px 0 0; text-align: center; font-size: 15px; }
 .gk-side + .gk-side { margin-top: 12px; }
 .gk-side-head { font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
 .gk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
