@@ -1,0 +1,144 @@
+// Estado da Copa e reducer puro. Serializável em JSON; nunca muta.
+import { TEAMS, GOALKEEPERS, FIXTURES } from './data.js';
+import {
+  newClock, startClock, pauseClock, resumeClock, elapsedMs, minuteOf,
+} from './clock.js';
+
+export const STATE_VERSION = 1;
+
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+export function initialState() {
+  return {
+    version: STATE_VERSION,
+    matches: FIXTURES.map((f) => ({
+      id: f.id,
+      label: f.label,
+      kind: 'group',
+      home: f.home,
+      away: f.away,
+      gk: { ...f.gk },
+      status: 'scheduled',
+      clock: newClock(),
+      goals: [],
+      motm: null,
+      shootout: [],
+    })),
+    draw: null,
+    awards: { craque: null, puskas: { playerId: null, note: '' }, goleiro: null },
+  };
+}
+
+export function getPlayer(id) {
+  for (const t of TEAMS) {
+    const p = t.players.find((x) => x.id === id);
+    if (p) return { id: p.id, name: p.name, teamId: t.id };
+  }
+  const g = GOALKEEPERS.find((x) => x.id === id);
+  return g ? { id: g.id, name: g.name, teamId: null } : null;
+}
+
+export function rosterFor(match, side) {
+  const team = TEAMS.find((t) => t.id === match[side]);
+  const ids = team ? team.players.map((p) => p.id) : [];
+  const gk = match.gk[side];
+  return gk ? [...ids, gk] : ids;
+}
+
+export function score(match) {
+  const s = { home: 0, away: 0 };
+  for (const g of match.goals) {
+    if (g.team === match.home) s.home += 1;
+    else if (g.team === match.away) s.away += 1;
+  }
+  return s;
+}
+
+export const liveMatch = (state) => state.matches.find((m) => m.status === 'live') || null;
+
+const fail = (state, error) => ({ state, error });
+const ok = (state) => ({ state });
+
+const replaceMatch = (state, match) => ({
+  ...state,
+  matches: state.matches.map((m) => (m.id === match.id ? match : m)),
+});
+
+// Cada handler: (state, action, now, match) => {state, error?}. `match` já resolvido.
+const matchHandlers = {
+  start(state, a, now, m) {
+    if (m.status !== 'scheduled') return fail(state, 'Este jogo já foi iniciado.');
+    if (liveMatch(state)) return fail(state, 'Já existe um jogo ao vivo.');
+    let gk = m.gk;
+    if (m.kind !== 'group') {
+      const { home, away } = a.gk || {};
+      const valid = (id) => GOALKEEPERS.some((g) => g.id === id);
+      if (!valid(home) || !valid(away)) return fail(state, 'Escolha os goleiros dos dois lados.');
+      if (home === away) return fail(state, 'Os goleiros devem ser diferentes.');
+      gk = { home, away };
+    }
+    return ok(replaceMatch(state, { ...m, gk, status: 'live', clock: startClock(m.clock, now) }));
+  },
+
+  pause(state, a, now, m) {
+    if (m.status !== 'live') return fail(state, 'O jogo não está ao vivo.');
+    return ok(replaceMatch(state, { ...m, clock: pauseClock(m.clock, now) }));
+  },
+
+  resume(state, a, now, m) {
+    if (m.status !== 'live') return fail(state, 'O jogo não está ao vivo.');
+    return ok(replaceMatch(state, { ...m, clock: resumeClock(m.clock, now) }));
+  },
+
+  goal(state, a, now, m) {
+    if (m.status !== 'live') return fail(state, 'O jogo não está ao vivo.');
+    const side = a.team === m.home ? 'home' : a.team === m.away ? 'away' : null;
+    if (!side) return fail(state, 'Time inválido para este jogo.');
+    const scorerSide = a.ownGoal ? (side === 'home' ? 'away' : 'home') : side;
+    if (!rosterFor(m, scorerSide).includes(a.playerId)) {
+      return fail(state, 'Este jogador não está em campo neste jogo.');
+    }
+    const goal = {
+      id: newId(),
+      team: a.team,
+      playerId: a.playerId,
+      ownGoal: !!a.ownGoal,
+      minute: minuteOf(elapsedMs(m.clock, now)),
+    };
+    return ok(replaceMatch(state, { ...m, goals: [...m.goals, goal] }));
+  },
+
+  removeGoal(state, a, now, m) {
+    if (!m.goals.some((g) => g.id === a.goalId)) return fail(state, 'Gol não encontrado.');
+    return ok(replaceMatch(state, { ...m, goals: m.goals.filter((g) => g.id !== a.goalId) }));
+  },
+
+  finish(state, a, now, m) {
+    if (m.status !== 'live') return fail(state, 'O jogo não está ao vivo.');
+    return ok(replaceMatch(state, { ...m, status: 'finished', clock: pauseClock(m.clock, now) }));
+  },
+
+  reopen(state, a, now, m) {
+    if (m.status !== 'finished') return fail(state, 'O jogo não está encerrado.');
+    if (liveMatch(state)) return fail(state, 'Já existe um jogo ao vivo.');
+    return ok(replaceMatch(state, { ...m, status: 'live', clock: resumeClock(m.clock, now) }));
+  },
+
+  setMotm(state, a, now, m) {
+    if (m.status !== 'finished') return fail(state, 'O jogo ainda não foi encerrado.');
+    if (a.playerId !== null
+      && !rosterFor(m, 'home').includes(a.playerId)
+      && !rosterFor(m, 'away').includes(a.playerId)) {
+      return fail(state, 'Este jogador não participou do jogo.');
+    }
+    return ok(replaceMatch(state, { ...m, motm: a.playerId }));
+  },
+};
+
+export function reduce(state, action, now) {
+  const handler = matchHandlers[action && action.type];
+  if (!handler) return fail(state, 'Ação desconhecida.');
+  const match = state.matches.find((m) => m.id === action.matchId);
+  if (!match) return fail(state, 'Jogo não encontrado.');
+  return handler(state, action, now, match);
+}
