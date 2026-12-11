@@ -1,7 +1,7 @@
 :root {
   --bg: #0b1020; --panel: #151c33; --panel2: #1e2744; --line: #2c3659;
   --text: #f2f4fa; --muted: #9aa5c7; --gold: #f5c518; --gold-ink: #1a1400;
-  --danger: #e5484d; --ok: #3ecf8e;
+  --danger: #c62828; --ok: #3ecf8e;
   --nav-h: 64px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

@@ -66,7 +66,8 @@ function banner(state, ctx) {
         const pool = [...st.tied];
         const picked = [];
         while (picked.length < st.slots) picked.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-        ctx.dispatch({ type: 'drawLots', picked });
+        const res = ctx.dispatch({ type: 'drawLots', picked });
+        if (!res || res.error) return;
         ctx.toast(`Sorteado: ${picked.map(teamName).join(' e ')}`);
       };
       return h('div', { class: 'banner' },

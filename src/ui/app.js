@@ -26,7 +26,13 @@ const routes = {
 function parseRoute() {
   const hash = location.hash.replace(/^#/, '') || '/';
   const parts = hash.split('/').filter(Boolean);
-  if (parts[0] === 'jogo' && parts[1]) return { name: 'match', tab: 'games', param: decodeURIComponent(parts[1]) };
+  if (parts[0] === 'jogo' && parts[1]) {
+    try {
+      return { name: 'match', tab: 'games', param: decodeURIComponent(parts[1]) };
+    } catch {
+      return { name: 'games', tab: 'games' };
+    }
+  }
   if (parts[0] === 'tabela') return { name: 'table', tab: 'table' };
   if (parts[0] === 'premios') return { name: 'awards', tab: 'awards' };
   if (parts[0] === 'config') return { name: 'config', tab: 'config' };
@@ -73,22 +79,43 @@ export function navigate(path) {
   location.hash = path.startsWith('#') ? path : `#${path}`;
 }
 
+let closeOpenDialog = null;
+
 export function confirmAction(msg, { confirmLabel = 'Confirmar', danger = false } = {}) {
+  if (closeOpenDialog) closeOpenDialog(false);
   return new Promise((resolve) => {
     const root = document.getElementById('dialog-root');
+    const previous = document.activeElement;
     const overlay = document.createElement('div');
     overlay.className = 'overlay';
-    overlay.innerHTML = '<div class="dialog" role="alertdialog" aria-modal="true"><p></p><div class="row"><button type="button" data-no>Cancelar</button><button type="button" data-yes></button></div></div>';
+    overlay.innerHTML = '<div class="dialog" role="dialog" aria-modal="true" aria-describedby="dialog-msg"><p id="dialog-msg"></p><div class="row"><button type="button" data-no>Cancelar</button><button type="button" data-yes></button></div></div>';
     overlay.querySelector('p').textContent = msg;
     const yes = overlay.querySelector('[data-yes]');
+    const no = overlay.querySelector('[data-no]');
     yes.textContent = confirmLabel;
     yes.className = danger ? 'btn-danger' : 'btn-primary';
-    const done = (v) => { overlay.remove(); resolve(v); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); done(false); return; }
+      if (e.key !== 'Tab') return;
+      const items = [no, yes];
+      const i = items.indexOf(document.activeElement);
+      e.preventDefault();
+      items[i < 0 ? 0 : (i + (e.shiftKey ? items.length - 1 : 1)) % items.length].focus();
+    };
+    function done(v) {
+      document.removeEventListener('keydown', onKey, true);
+      overlay.remove();
+      if (closeOpenDialog === done) closeOpenDialog = null;
+      if (previous && previous.focus && document.contains(previous)) previous.focus();
+      resolve(v);
+    }
+    closeOpenDialog = done;
+    document.addEventListener('keydown', onKey, true);
     yes.addEventListener('click', () => done(true));
-    overlay.querySelector('[data-no]').addEventListener('click', () => done(false));
+    no.addEventListener('click', () => done(false));
     overlay.addEventListener('click', (e) => { if (e.target === overlay) done(false); });
     root.append(overlay);
-    overlay.querySelector('[data-no]').focus();
+    (danger ? no : yes).focus();
   });
 }
 
