@@ -1,0 +1,8 @@
+{
+  "name": "copa-grand-park",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
