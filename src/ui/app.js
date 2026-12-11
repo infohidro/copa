@@ -2,6 +2,7 @@
 import { loadState, saveState } from '../storage.js';
 import { reduce } from '../state.js';
 import { renderGames } from './games.js';
+import { renderMatch } from './match.js';
 
 let state = loadState();
 
@@ -14,10 +15,10 @@ const placeholder = (title) => (_state, root) => {
   root.replaceChildren(h1, p);
 };
 
-// Tarefas 10-11: trocar cada placeholder por um import de ./match.js, table.js, awards.js, settings.js.
+// Tarefa 11: trocar cada placeholder por um import de ./table.js, awards.js, settings.js.
 const routes = {
   games: renderGames,
-  match: placeholder('Jogo'),
+  match: renderMatch,
   table: placeholder('Tabela'),
   awards: placeholder('Prêmios'),
   config: placeholder('Configurações'),
@@ -39,14 +40,23 @@ function parseRoute() {
   return { name: 'games', tab: 'games' };
 }
 
+// Uma tela pode devolver uma função de limpeza (timers, listeners); roda antes da próxima renderização.
+let cleanup = null;
+
 export function render() {
   const route = parseRoute();
   const root = document.getElementById('app');
   for (const a of document.querySelectorAll('#nav a')) {
     a.classList.toggle('active', a.dataset.tab === route.tab);
   }
+  if (cleanup) {
+    const fn = cleanup;
+    cleanup = null;
+    try { fn(); } catch (e) { console.error(e); }
+  }
   try {
-    routes[route.name](state, root, ctx, route.param);
+    const ret = routes[route.name](state, root, ctx, route.param);
+    if (typeof ret === 'function') cleanup = ret;
   } catch (e) {
     console.error(e);
     root.textContent = 'Erro ao exibir a tela.';
