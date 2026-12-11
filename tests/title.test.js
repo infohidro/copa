@@ -187,3 +187,23 @@ test('deleteDecider remove o jogo e limpa draw', () => {
   const d = run(groups(THREE_TIE), { type: 'drawLots', picked: ['vermelho'] });
   assert.equal(run(d, { type: 'deleteDecider' }).draw, null);
 });
+
+test('times do decider vêm sempre na ordem da classificação (sem sorteio e com sorteio)', async () => {
+  const { standings } = await import('../src/standings.js');
+  const order = (s, teams) => standings(s).map((r) => r.team).filter((t) => teams.includes(t));
+  for (const sc of [TWO, THREE, FOUR_GP]) {
+    const st = titleStatus(groups(sc));
+    assert.deepEqual(st.teams, order(groups(sc), st.teams));
+  }
+  const s = run(groups(THREE_TIE), { type: 'drawLots', picked: ['vermelho'] });
+  const st = titleStatus(s);
+  assert.deepEqual(st.teams, order(s, st.teams));
+  assert.deepEqual(st.teams, order(s, ['azul', 'vermelho']));
+});
+
+test('decider existente com sorteio pendente -> staleDecider', () => {
+  let s = run(groups(THREE_TIE), { type: 'drawLots', picked: ['vermelho'] });
+  s = run(s, { type: 'createDecider' });
+  s = { ...s, draw: null }; // sorteio invalidado: voltaria a pedir sorteio
+  assert.deepEqual(titleStatus(s), { kind: 'staleDecider', matchId: 'final' });
+});

@@ -4,6 +4,7 @@ import {
   newClock, startClock, pauseClock, resumeClock, elapsedMs, minuteOf,
 } from './clock.js';
 import { titleStatus, isDecider } from './title.js';
+import { shootoutResult } from './penalties.js';
 
 export const STATE_VERSION = 1;
 
@@ -122,7 +123,29 @@ const matchHandlers = {
   reopen(state, a, now, m) {
     if (m.status !== 'finished') return fail(state, 'O jogo não está encerrado.');
     if (liveMatch(state)) return fail(state, 'Já existe um jogo ao vivo.');
+    if (m.shootout.length) return fail(state, 'Apague os pênaltis antes de reabrir.');
     return ok(replaceMatch(state, { ...m, status: 'live', clock: resumeClock(m.clock, now) }));
+  },
+
+  kick(state, a, now, m) {
+    const s = score(m);
+    if (!isDecider(m) || m.status !== 'finished' || s.home !== s.away) {
+      return fail(state, 'Pênaltis só valem em jogo decisivo encerrado e empatado.');
+    }
+    const res = shootoutResult(m);
+    if (res.done) return fail(state, 'A disputa de pênaltis já terminou.');
+    if (a.team !== res.nextTeam) return fail(state, 'Não é a vez deste time.');
+    const side = a.team === m.home ? 'home' : 'away';
+    if (!rosterFor(m, side).includes(a.playerId)) {
+      return fail(state, 'Este jogador não está em campo neste jogo.');
+    }
+    const k = { id: newId(), team: a.team, playerId: a.playerId, scored: !!a.scored };
+    return ok(replaceMatch(state, { ...m, shootout: [...m.shootout, k] }));
+  },
+
+  removeKick(state, a, now, m) {
+    if (!m.shootout.some((k) => k.id === a.kickId)) return fail(state, 'Cobrança não encontrada.');
+    return ok(replaceMatch(state, { ...m, shootout: m.shootout.filter((k) => k.id !== a.kickId) }));
   },
 
   setMotm(state, a, now, m) {
