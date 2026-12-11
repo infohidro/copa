@@ -7,7 +7,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body { font: 17px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; }
-#app { max-width: 520px; margin: 0 auto; padding: 14px 14px calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px); }
+#app { max-width: 520px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 14px calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px); }
 h1 { font-size: 24px; margin: 4px 0 14px; color: var(--gold); letter-spacing: .3px; }
 h2 { font-size: 18px; margin: 18px 0 8px; }
 a { color: var(--gold); }
@@ -67,7 +67,7 @@ button:active { transform: scale(.98); }
 .toast.error { background: var(--danger); color: #fff; }
 
 .overlay { position: fixed; inset: 0; background: rgba(4, 7, 16, .8); display: flex; align-items: flex-end;
-  justify-content: center; z-index: 40; padding: 14px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  justify-content: center; z-index: 40; padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
 .dialog { width: 100%; max-width: 480px; background: var(--panel); border: 1px solid var(--line);
   border-radius: 16px; padding: 18px; }
 .dialog p { font-size: 19px; margin: 0 0 16px; }

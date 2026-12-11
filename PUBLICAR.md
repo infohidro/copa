@@ -42,6 +42,6 @@ Faça um jogo de teste para conhecer o app. Depois vá em **Configurações → 
 Em **Configurações → Exportar backup** e envie o arquivo para você mesmo pelo **WhatsApp**. Faça isso ao fim de cada rodada.
 
 ## 10. Publicar uma correção
-1. Reenvie os arquivos alterados (**Add file → Upload files**; arquivo com o mesmo nome substitui o antigo).
+1. Reenvie o que mudou em **Add file → Upload files**. Arquivos soltos na raiz (como `index.html`, `styles.css`, `sw.js`) podem ser enviados direto. Para mudar algo dentro de `src` (inclusive `src/ui`) ou `icons`, arraste a pasta **inteira** `src` (ou `icons`) de novo, para os arquivos caírem na pasta certa; nunca envie sozinho um arquivo que está dentro de uma pasta, ele iria parar na raiz. Arquivo com o mesmo nome substitui o antigo.
 2. Troque a versão no `sw.js`, direto no site do GitHub: no repositório, clique em **sw.js**, clique no **lápis** (Edit this file), na primeira linha troque `copa-v1` por `copa-v2` (na vez seguinte, `v3`, e assim por diante) e clique em **Commit changes**. Sem isso o celular continua com a versão velha.
 3. No celular, **feche o app e abra duas vezes** para carregar a versão nova.

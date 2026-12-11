@@ -129,6 +129,7 @@ function openGoalSheet(m, side, ctx) {
 
 function openMotmSheet(state, matchId, ctx) {
   const cands = motmCandidates(state, matchId);
+  const current = state.matches.find((x) => x.id === matchId)?.motm ?? null;
   openSheet('Melhor da partida', (api) => [
     h('div', { class: 'pick-list' }, cands.map(({ playerId, blocked }) => {
       const team = getPlayer(playerId)?.teamId;
@@ -141,6 +142,7 @@ function openMotmSheet(state, matchId, ctx) {
       h('span', {}, playerLabel(playerId)),
       blocked ? h('span', { class: 'pick-note' }, 'já premiado') : (team ? h('span', { class: 'pick-note' }, teamName(team)) : null));
     })),
+    current ? h('button', { type: 'button', class: 'btn-danger', onclick: () => { api.close(); ctx.dispatch({ type: 'setMotm', matchId, playerId: null }); } }, 'Remover') : null,
     cancelBtn(api, 'Definir depois'),
   ]);
 }
@@ -271,7 +273,8 @@ export function renderMatch(state, root, ctx, matchId) {
   const s = score(m);
   const now = Date.now();
   // Só alerta quem cruza 12:00 com a tela aberta; montada já após 12:00, fica só o estilo.
-  if (isOvertime(elapsedMs(m.clock, now))) alerted.add(m.id);
+  const alertKey = `${m.id}@${m.clock.startedAt}`;
+  if (isOvertime(elapsedMs(m.clock, now))) alerted.add(alertKey);
 
   const clock = h('div', { class: 'clock' });
   const updateClock = () => {
@@ -279,8 +282,8 @@ export function renderMatch(state, root, ctx, matchId) {
     const over = isOvertime(ms);
     clock.textContent = formatClock(ms);
     clock.classList.toggle('overtime', over);
-    if (over && live && !alerted.has(m.id)) {
-      alerted.add(m.id);
+    if (over && live && !alerted.has(alertKey)) {
+      alerted.add(alertKey);
       fireAlert();
     }
   };

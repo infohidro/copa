@@ -67,6 +67,7 @@ export function toast(msg, { error = false } = {}) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
 }
 
+let saveWarned = false;
 export function dispatch(action) {
   const res = reduce(state, action, Date.now());
   if (res.error) {
@@ -74,7 +75,10 @@ export function dispatch(action) {
     return res;
   }
   state = res.state;
-  saveState(state);
+  if (saveState(state) === false && !saveWarned) {
+    saveWarned = true;
+    toast('Não foi possível salvar no celular. Faça um backup.', { error: true });
+  }
   render();
   return res;
 }

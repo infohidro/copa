@@ -82,8 +82,8 @@ function png(size, art = 1) {
 }
 
 mkdirSync(OUT, { recursive: true });
-// maskable: arte reduzida (raio máx. ~39% do lado) para caber no círculo seguro de 80%.
-for (const [name, size, art] of [['icon-192.png', 192, 1], ['icon-512.png', 512, 1], ['apple-touch-icon.png', 180, 1], ['icon-maskable-512.png', 512, 0.87]]) {
+// maskable: arte reduzida (ponto mais distante a ≤40% do lado) para caber no círculo seguro de 80%.
+for (const [name, size, art] of [['icon-192.png', 192, 1], ['icon-512.png', 512, 1], ['apple-touch-icon.png', 180, 1], ['icon-maskable-512.png', 512, 0.81]]) {
   writeFileSync(join(OUT, name), png(size, art));
   console.log('gerado', name, size + 'x' + size);
 }

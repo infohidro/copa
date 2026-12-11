@@ -124,6 +124,7 @@ const matchHandlers = {
 
   removeGoal(state, a, now, m) {
     if (!m.goals.some((g) => g.id === a.goalId)) return fail(state, 'Gol não encontrado.');
+    if (isDecider(m) && m.shootout.length) return fail(state, 'Apague os pênaltis antes de alterar os gols.');
     return ok(replaceMatch(state, { ...m, goals: m.goals.filter((g) => g.id !== a.goalId) }));
   },
 

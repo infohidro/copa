@@ -182,3 +182,15 @@ test('import rejects states with missing or garbled awards/draw', () => {
   ];
   for (const bad of bads) assert.equal(reduce(base, { type: 'import', state: bad }, T0).error, 'Backup inválido.');
 });
+
+test('removeGoal is refused on a decider whose shootout has kicks', () => {
+  const s = initialState();
+  const base = get(s, 'j1');
+  const dec = { ...base, id: 'x1', kind: 'extra', status: 'finished',
+    goals: [{ id: 'g1', team: base.home, playerId: 'p', ownGoal: false, minute: 1 }],
+    shootout: [{ id: 'k1' }] };
+  const st = { ...s, matches: [...s.matches, dec] };
+  const r = reduce(st, { type: 'removeGoal', matchId: 'x1', goalId: 'g1' }, T0);
+  assert.equal(r.error, 'Apague os pênaltis antes de alterar os gols.');
+  assert.equal(r.state, st);
+});

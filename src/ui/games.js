@@ -23,15 +23,19 @@ function matchCard(m) {
 function banner(state, ctx) {
   const st = titleStatus(state);
   const deciderLabel = (kind) => (kind === 'final' ? 'Final' : 'Jogo Extra');
+  // Concordância pt-BR: a Final / o Jogo Extra.
+  const gen = (kind) => (kind === 'final'
+    ? { art: 'a', created: 'criada', tied: 'empatada' }
+    : { art: 'o', created: 'criado', tied: 'empatado' });
   const link = (id, text) => h('a', { class: 'btn btn-primary', href: `#/jogo/${id}` }, text);
   switch (st.kind) {
     case 'inProgress':
       return h('div', { class: 'banner subtle' }, h('p', {}, 'Fase de grupos'));
     case 'needsDecider': {
       const names = st.teams.map(teamName);
-      const text = names.length === 2
-        ? `Empate no topo: ${names[0]} e ${names[1]}`
-        : `Empate no topo: ${names.join(', ')}`;
+      const text = st.deciderKind === 'final'
+        ? `Final: ${names[0]} x ${names[1]} (definida por saldo de gols / sorteio)`
+        : `Empate no topo: ${names[0]} e ${names[1]} → Jogo Extra`;
       return h('div', { class: 'banner' }, h('p', {}, text),
         h('button', { class: 'btn-primary btn-block', onclick: () => ctx.dispatch({ type: 'createDecider' }) },
           st.deciderKind === 'final' ? 'Criar final' : 'Criar jogo extra'));
@@ -55,19 +59,19 @@ function banner(state, ctx) {
       const m = state.matches.find((x) => x.id === st.matchId);
       const label = deciderLabel(m?.kind);
       return h('div', { class: 'banner' },
-        h('p', {}, st.kind === 'penalties' ? `${label} empatado: decidir nos pênaltis.` : `${label} pendente.`),
+        h('p', {}, st.kind === 'penalties' ? `${label} ${gen(m?.kind).tied}: decidir nos pênaltis.` : `${label} pendente.`),
         link(st.matchId, st.kind === 'penalties' ? 'Ir para os pênaltis' : `Abrir ${label}`));
     }
     case 'staleDecider': {
       const m = state.matches.find((x) => x.id === st.matchId);
       const label = deciderLabel(m?.kind);
       const redo = async () => {
-        if (await ctx.confirmAction(`Apagar o ${label} e refazer a decisão?`, { confirmLabel: 'Refazer', danger: true })) {
+        if (await ctx.confirmAction(`Apagar ${gen(m?.kind).art} ${label} e refazer a decisão?`, { confirmLabel: 'Refazer', danger: true })) {
           ctx.dispatch({ type: 'deleteDecider' });
         }
       };
       return h('div', { class: 'banner warn' },
-        h('p', {}, `A classificação mudou depois que o ${label} foi criado.`),
+        h('p', {}, `A classificação mudou depois que ${gen(m?.kind).art} ${label} foi ${gen(m?.kind).created}.`),
         h('button', { class: 'btn-danger btn-block', onclick: redo }, 'Refazer'));
     }
     case 'champion':
