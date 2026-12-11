@@ -222,6 +222,19 @@ const globalHandlers = {
     return ok({ ...state, awards: { ...state.awards, puskas: { playerId: id, note } } });
   },
 
+  import(state, a) {
+    const st = a.state;
+    if (st === null || typeof st !== 'object' || Array.isArray(st)
+      || st.version !== STATE_VERSION || !Array.isArray(st.matches)) {
+      return fail(state, 'Backup inválido.');
+    }
+    return ok(st);
+  },
+
+  reset() {
+    return ok(initialState());
+  },
+
   deleteDecider(state) {
     if (!state.draw && !state.matches.some(isDecider)) return fail(state, 'Não há jogo decisivo nem sorteio.');
     return ok({ ...state, matches: state.matches.filter((m) => !isDecider(m)), draw: null });

@@ -3,25 +3,19 @@ import { loadState, saveState } from '../storage.js';
 import { reduce } from '../state.js';
 import { renderGames } from './games.js';
 import { renderMatch } from './match.js';
+import { renderTable } from './table.js';
+import { renderAwards } from './awards.js';
+import { renderSettings } from './settings.js';
 
 let state = loadState();
 
-const placeholder = (title) => (_state, root) => {
-  const h1 = document.createElement('h1');
-  h1.textContent = title;
-  const p = document.createElement('p');
-  p.className = 'placeholder';
-  p.textContent = 'Em construção';
-  root.replaceChildren(h1, p);
-};
 
-// Tarefa 11: trocar cada placeholder por um import de ./table.js, awards.js, settings.js.
 const routes = {
   games: renderGames,
   match: renderMatch,
-  table: placeholder('Tabela'),
-  awards: placeholder('Prêmios'),
-  config: placeholder('Configurações'),
+  table: renderTable,
+  awards: renderAwards,
+  config: renderSettings,
 };
 
 function parseRoute() {

@@ -150,3 +150,23 @@ test('reduce never mutates and state survives JSON round-trip', () => {
   );
   assert.deepEqual(JSON.parse(JSON.stringify(r1)), r1);
 });
+
+test('import replaces the whole state; invalid input is rejected', () => {
+  const base = live1();
+  const other = run(initialState(), { type: 'start', matchId: 'j2' });
+  const r = reduce(base, { type: 'import', state: other }, T0);
+  assert.equal(r.error, undefined);
+  assert.deepEqual(r.state, other);
+  for (const bad of [null, 'x', [], {}, { version: 99, matches: [] }, { version: STATE_VERSION }, { version: STATE_VERSION, matches: {} }]) {
+    const e = reduce(base, { type: 'import', state: bad }, T0);
+    assert.equal(e.error, 'Backup inválido.');
+    assert.equal(e.state, base);
+  }
+});
+
+test('reset returns the initial state', () => {
+  const s = run(live1(), { type: 'goal', matchId: 'j1', team: 'verde', playerId: 'verde-caio', ownGoal: false }, T0 + 5000);
+  const r = reduce(s, { type: 'reset' }, T0);
+  assert.equal(r.error, undefined);
+  assert.deepEqual(r.state, initialState());
+});
