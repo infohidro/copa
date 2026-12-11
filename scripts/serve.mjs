@@ -1,7 +1,7 @@
 // Servidor estático mínimo para desenvolvimento (sem dependências).
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -24,6 +24,7 @@ createServer(async (req, res) => {
     if (path.endsWith('/')) path += 'index.html';
     const file = normalize(join(root, path));
     if (file !== root && !file.startsWith(root + sep)) throw Object.assign(new Error('forbidden'), { code: 403 });
+    if (relative(root, file).split(sep).some((s) => s.startsWith('.'))) throw new Error('hidden');
     if (!(await stat(file)).isFile()) throw new Error('not file');
     const body = await readFile(file);
     res.writeHead(200, {

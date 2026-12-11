@@ -98,7 +98,7 @@ export function confirmAction(msg, { confirmLabel = 'Confirmar', danger = false 
     const previous = document.activeElement;
     const overlay = document.createElement('div');
     overlay.className = 'overlay';
-    overlay.innerHTML = '<div class="dialog" role="dialog" aria-modal="true" aria-describedby="dialog-msg"><p id="dialog-msg"></p><div class="row"><button type="button" data-no>Cancelar</button><button type="button" data-yes></button></div></div>';
+    overlay.innerHTML = '<div class="dialog" role="dialog" aria-modal="true" aria-label="Confirmação" aria-describedby="dialog-msg"><p id="dialog-msg"></p><div class="row"><button type="button" data-no>Cancelar</button><button type="button" data-yes></button></div></div>';
     overlay.querySelector('p').textContent = msg;
     const yes = overlay.querySelector('[data-yes]');
     const no = overlay.querySelector('[data-no]');
