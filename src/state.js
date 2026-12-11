@@ -135,8 +135,13 @@ const matchHandlers = {
   },
 };
 
+// Handlers sem partida alvo (createDecider, drawLots, import, reset...): (state, action, now).
+const globalHandlers = {};
+
 export function reduce(state, action, now) {
-  const handler = matchHandlers[action && action.type];
+  const type = action && action.type;
+  if (globalHandlers[type]) return globalHandlers[type](state, action, now);
+  const handler = matchHandlers[type];
   if (!handler) return fail(state, 'Ação desconhecida.');
   const match = state.matches.find((m) => m.id === action.matchId);
   if (!match) return fail(state, 'Jogo não encontrado.');
