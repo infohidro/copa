@@ -5,6 +5,7 @@ import {
 } from './clock.js';
 import { titleStatus, isDecider } from './title.js';
 import { shootoutResult } from './penalties.js';
+import { motmWinners, craqueBlocked } from './awards.js';
 
 export const STATE_VERSION = 1;
 
@@ -155,6 +156,9 @@ const matchHandlers = {
       && !rosterFor(m, 'away').includes(a.playerId)) {
       return fail(state, 'Este jogador não participou do jogo.');
     }
+    if (a.playerId !== null && motmWinners(state, m.id).includes(a.playerId)) {
+      return fail(state, 'Esse jogador já foi o melhor de outra partida.');
+    }
     return ok(replaceMatch(state, { ...m, motm: a.playerId }));
   },
 };
@@ -192,6 +196,30 @@ const globalHandlers = {
       return fail(state, `Escolha ${st.slots} entre os times empatados.`);
     }
     return ok({ ...state, draw: { tied: [...st.tied], picked: [...picked] } });
+  },
+
+  setAward(state, a) {
+    const id = a.playerId;
+    if (a.award !== 'craque' && a.award !== 'goleiro') return fail(state, 'Prêmio inválido.');
+    if (id !== null) {
+      if (!getPlayer(id)) return fail(state, 'Jogador não encontrado.');
+      if (a.award === 'goleiro' && !String(id).startsWith('gk-')) {
+        return fail(state, 'O Melhor Goleiro deve ser um goleiro.');
+      }
+      if (a.award === 'craque' && craqueBlocked(state, id)) {
+        return fail(state, 'O artilheiro não pode ser o Craque da Copa.');
+      }
+    }
+    return ok({ ...state, awards: { ...state.awards, [a.award]: id } });
+  },
+
+  setPuskas(state, a) {
+    const id = a.playerId;
+    if (id !== null && !getPlayer(id)) return fail(state, 'Jogador não encontrado.');
+    if (typeof a.note !== 'string') return fail(state, 'Nota inválida.');
+    const note = a.note.trim();
+    if (note.length > 140) return fail(state, 'A nota deve ter no máximo 140 caracteres.');
+    return ok({ ...state, awards: { ...state.awards, puskas: { playerId: id, note } } });
   },
 
   deleteDecider(state) {
