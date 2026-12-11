@@ -3,6 +3,7 @@ import { TEAMS, GOALKEEPERS, FIXTURES } from './data.js';
 import {
   newClock, startClock, pauseClock, resumeClock, elapsedMs, minuteOf,
 } from './clock.js';
+import { titleStatus, isDecider } from './title.js';
 
 export const STATE_VERSION = 1;
 
@@ -136,7 +137,45 @@ const matchHandlers = {
 };
 
 // Handlers sem partida alvo (createDecider, drawLots, import, reset...): (state, action, now).
-const globalHandlers = {};
+const globalHandlers = {
+  createDecider(state) {
+    const st = titleStatus(state);
+    if (st.kind !== 'needsDecider') return fail(state, 'Não há jogo decisivo a criar agora.');
+    const isFinal = st.deciderKind === 'final';
+    return ok({
+      ...state,
+      matches: [...state.matches, {
+        id: st.deciderKind,
+        label: isFinal ? 'Final' : 'Jogo Extra',
+        kind: st.deciderKind,
+        home: st.teams[0],
+        away: st.teams[1],
+        gk: { home: null, away: null },
+        status: 'scheduled',
+        clock: newClock(),
+        goals: [],
+        motm: null,
+        shootout: [],
+      }],
+    });
+  },
+
+  drawLots(state, a) {
+    const st = titleStatus(state);
+    if (st.kind !== 'needsDraw') return fail(state, 'Não há sorteio pendente.');
+    const picked = a.picked;
+    if (!Array.isArray(picked) || picked.length !== st.slots
+      || new Set(picked).size !== picked.length || !picked.every((t) => st.tied.includes(t))) {
+      return fail(state, `Escolha ${st.slots} entre os times empatados.`);
+    }
+    return ok({ ...state, draw: { tied: [...st.tied], picked: [...picked] } });
+  },
+
+  deleteDecider(state) {
+    if (!state.draw && !state.matches.some(isDecider)) return fail(state, 'Não há jogo decisivo nem sorteio.');
+    return ok({ ...state, matches: state.matches.filter((m) => !isDecider(m)), draw: null });
+  },
+};
 
 export function reduce(state, action, now) {
   const type = action && action.type;
