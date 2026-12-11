@@ -36,7 +36,7 @@ function colorAt(x, y) {
   return NAVY;
 }
 
-function render(size) {
+function render(size, art = 1) {
   const SS = 3, k = 512 / size;
   const raw = Buffer.alloc((size * 4 + 1) * size);
   for (let py = 0; py < size; py++) {
@@ -44,7 +44,8 @@ function render(size) {
     for (let px = 0; px < size; px++) {
       let r = 0, g = 0, b = 0;
       for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
-        const c = colorAt((px + (sx + 0.5) / SS) * k, (py + (sy + 0.5) / SS) * k);
+        const X = (px + (sx + 0.5) / SS) * k, Y = (py + (sy + 0.5) / SS) * k;
+        const c = colorAt(256 + (X - 256) / art, 256 + (Y - 256) / art);
         r += c[0]; g += c[1]; b += c[2];
       }
       const n = SS * SS, o = py * (size * 4 + 1) + 1 + px * 4;
@@ -70,18 +71,19 @@ function chunk(type, data) {
   const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
   return Buffer.concat([len, td, crc]);
 }
-function png(size) {
+function png(size, art = 1) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4);
   ihdr[8] = 8; ihdr[9] = 6; // 8 bits, RGBA
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', ihdr), chunk('IDAT', deflateSync(render(size), { level: 9 })), chunk('IEND', Buffer.alloc(0)),
+    chunk('IHDR', ihdr), chunk('IDAT', deflateSync(render(size, art), { level: 9 })), chunk('IEND', Buffer.alloc(0)),
   ]);
 }
 
 mkdirSync(OUT, { recursive: true });
-for (const [name, size] of [['icon-192.png', 192], ['icon-512.png', 512], ['apple-touch-icon.png', 180]]) {
-  writeFileSync(join(OUT, name), png(size));
+// maskable: arte reduzida (raio máx. ~39% do lado) para caber no círculo seguro de 80%.
+for (const [name, size, art] of [['icon-192.png', 192, 1], ['icon-512.png', 512, 1], ['apple-touch-icon.png', 180, 1], ['icon-maskable-512.png', 512, 0.87]]) {
+  writeFileSync(join(OUT, name), png(size, art));
   console.log('gerado', name, size + 'x' + size);
 }

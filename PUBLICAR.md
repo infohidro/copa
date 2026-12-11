@@ -9,7 +9,7 @@ Acesse https://github.com e clique em **Sign up**. Guarde bem o usuário e a sen
 Clique em **+ → New repository**. Nome: **copa**. Marque **Public** e clique em **Create repository**.
 
 ## 3. Enviar os arquivos
-Na página do repositório, clique em **Add file → Upload files** e arraste estes itens (pode arrastar todos de uma vez):
+Use um **computador** (o navegador do celular não envia pastas). Na página do repositório, clique em **Add file → Upload files** e arraste para a área de upload as pastas **src** e **icons** e os arquivos abaixo (pode arrastar tudo de uma vez):
 
 - a pasta **src** (com a pasta **ui** dentro)
 - a pasta **icons**
@@ -42,6 +42,6 @@ Faça um jogo de teste para conhecer o app. Depois vá em **Configurações → 
 Em **Configurações → Exportar backup** e envie o arquivo para você mesmo pelo **WhatsApp**. Faça isso ao fim de cada rodada.
 
 ## 10. Publicar uma correção
-1. Reenvie os arquivos alterados (**Add file → Upload files**, mesmo nome substitui o antigo).
-2. Abra o `sw.js` e troque `'copa-v1'` por `'copa-v2'` (na próxima vez, `v3`, e assim por diante). Sem isso o celular continua com a versão velha.
+1. Reenvie os arquivos alterados (**Add file → Upload files**; arquivo com o mesmo nome substitui o antigo).
+2. Troque a versão no `sw.js`, direto no site do GitHub: no repositório, clique em **sw.js**, clique no **lápis** (Edit this file), na primeira linha troque `copa-v1` por `copa-v2` (na vez seguinte, `v3`, e assim por diante) e clique em **Commit changes**. Sem isso o celular continua com a versão velha.
 3. No celular, **feche o app e abra duas vezes** para carregar a versão nova.

@@ -27,3 +27,13 @@ test('todo módulo de src/ e src/ui/ está em ASSETS', () => {
     }
   }
 });
+
+test('ASSETS inclui estilos, manifest e todos os ícones referenciados', () => {
+  const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  const norm = (p) => './' + p.replace(/^\.?\//, '');
+  const wanted = new Set(['./styles.css', './manifest.webmanifest']);
+  for (const i of manifest.icons) wanted.add(norm(i.src));
+  for (const m of html.matchAll(/href="(icons\/[^"]+)"/g)) wanted.add(norm(m[1]));
+  for (const w of wanted) assert.ok(assets.includes(w), `faltando em ASSETS: ${w}`);
+});
